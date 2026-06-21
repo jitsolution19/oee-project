@@ -1,0 +1,93 @@
+services:
+
+  # 1. MQTT Broker
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: oee_mosquitto
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/data:/mosquitto/data
+      - ./mosquitto/log:/mosquitto/log
+    restart: unless-stopped
+    networks:
+      - oee_network
+
+  # 2. Node-RED with plugins baked in
+  nodered:
+    build: ./nodered
+    container_name: oee_nodered
+    ports:
+      - "1880:1880"
+    environment:
+      - TZ=Asia/Kuala_Lumpur
+    volumes:
+      - ./nodered/data:/data
+    depends_on:
+      - mosquitto
+      - influxdb
+      - postgres
+    restart: unless-stopped
+    networks:
+      - oee_network
+
+  # 3. InfluxDB
+  influxdb:
+    image: influxdb:2.7
+    container_name: oee_influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=admin
+      - DOCKER_INFLUXDB_INIT_PASSWORD=admin12345
+      - DOCKER_INFLUXDB_INIT_ORG=factory
+      - DOCKER_INFLUXDB_INIT_BUCKET=oee_data
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=oee-super-token
+    volumes:
+      - ./influxdb/data:/var/lib/influxdb2
+    restart: unless-stopped
+    networks:
+      - oee_network
+
+  # 4. PostgreSQL
+  postgres:
+    image: postgres:15
+    container_name: oee_postgres
+    ports:
+      - "5432:5432"
+    environment:
+      - POSTGRES_DB=oee_db
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=admin12345
+    volumes:
+      - ./postgres/data:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d
+    restart: unless-stopped
+    networks:
+      - oee_network
+
+  # 5. Grafana
+  grafana:
+    image: grafana/grafana:10.2.0
+    container_name: oee_grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin12345
+    volumes:
+      - ./grafana/data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+    depends_on:
+      - influxdb
+      - postgres
+    restart: unless-stopped
+    networks:
+      - oee_network
+
+networks:
+  oee_network:
+    driver: bridge

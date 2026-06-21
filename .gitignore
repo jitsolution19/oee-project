@@ -1,0 +1,54 @@
+# ─────────────────────────────────────────
+# OEE System — .gitignore
+# ─────────────────────────────────────────
+
+# InfluxDB data (large, auto-generated)
+influxdb/data/
+
+# PostgreSQL data (auto-generated)
+postgres/data/
+
+# Grafana data (auto-generated)
+grafana/data/
+
+# Mosquitto data & logs (auto-generated)
+mosquitto/data/
+mosquitto/log/
+
+# Node-RED runtime files (keep flows.json but ignore runtime cache)
+nodered/data/.config.runtime.json
+nodered/data/.config.nodes.json
+nodered/data/node_modules/
+nodered/data/.npm/
+nodered/data/flows_cred.json
+
+# Python virtual environment
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Environment files (contains secrets)
+.env
+*.env
+
+# Docker override files
+docker-compose.override.yml
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Logs
+*.log
+logs/
+
+# Temp files
+*.tmp
+*.temp

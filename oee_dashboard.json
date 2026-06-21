@@ -1,0 +1,157 @@
+{
+  "title": "OEE Live Dashboard",
+  "uid": "oee-main",
+  "version": 1,
+  "refresh": "5s",
+  "schemaVersion": 38,
+  "tags": ["oee", "manufacturing"],
+  "time": { "from": "now-8h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Overall OEE %",
+      "type": "gauge",
+      "gridPos": { "h": 8, "w": 4, "x": 0, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0, "max": 100, "unit": "percent",
+          "thresholds": {
+            "steps": [
+              { "color": "red",    "value": 0  },
+              { "color": "yellow", "value": 65 },
+              { "color": "green",  "value": 85 }
+            ]
+          }
+        }
+      },
+      "targets": [{
+        "datasource": "InfluxDB-OEE",
+        "query": "from(bucket: \"oee_data\") |> range(start: -1h) |> filter(fn: (r) => r._measurement == \"oee_metrics\" and r._field == \"oee\") |> last()"
+      }]
+    },
+    {
+      "id": 2,
+      "title": "Availability %",
+      "type": "gauge",
+      "gridPos": { "h": 8, "w": 4, "x": 4, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0, "max": 100, "unit": "percent",
+          "thresholds": {
+            "steps": [
+              { "color": "red",    "value": 0  },
+              { "color": "yellow", "value": 80 },
+              { "color": "green",  "value": 90 }
+            ]
+          }
+        }
+      },
+      "targets": [{
+        "datasource": "InfluxDB-OEE",
+        "query": "from(bucket: \"oee_data\") |> range(start: -1h) |> filter(fn: (r) => r._measurement == \"oee_metrics\" and r._field == \"availability\") |> last()"
+      }]
+    },
+    {
+      "id": 3,
+      "title": "Performance %",
+      "type": "gauge",
+      "gridPos": { "h": 8, "w": 4, "x": 8, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0, "max": 100, "unit": "percent",
+          "thresholds": {
+            "steps": [
+              { "color": "red",    "value": 0  },
+              { "color": "yellow", "value": 80 },
+              { "color": "green",  "value": 95 }
+            ]
+          }
+        }
+      },
+      "targets": [{
+        "datasource": "InfluxDB-OEE",
+        "query": "from(bucket: \"oee_data\") |> range(start: -1h) |> filter(fn: (r) => r._measurement == \"oee_metrics\" and r._field == \"performance\") |> last()"
+      }]
+    },
+    {
+      "id": 4,
+      "title": "Quality %",
+      "type": "gauge",
+      "gridPos": { "h": 8, "w": 4, "x": 12, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0, "max": 100, "unit": "percent",
+          "thresholds": {
+            "steps": [
+              { "color": "red",    "value": 0  },
+              { "color": "yellow", "value": 90 },
+              { "color": "green",  "value": 99 }
+            ]
+          }
+        }
+      },
+      "targets": [{
+        "datasource": "InfluxDB-OEE",
+        "query": "from(bucket: \"oee_data\") |> range(start: -1h) |> filter(fn: (r) => r._measurement == \"oee_metrics\" and r._field == \"quality\") |> last()"
+      }]
+    },
+    {
+      "id": 5,
+      "title": "OEE Trend (Last 8 Hours)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 16, "x": 0, "y": 8 },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0, "max": 100, "unit": "percent",
+          "custom": { "lineWidth": 2, "fillOpacity": 10 },
+          "thresholds": {
+            "steps": [
+              { "color": "red",   "value": 0  },
+              { "color": "green", "value": 85 }
+            ]
+          }
+        }
+      },
+      "targets": [{
+        "datasource": "InfluxDB-OEE",
+        "query": "from(bucket: \"oee_data\") |> range(start: -8h) |> filter(fn: (r) => r._measurement == \"oee_metrics\" and (r._field == \"oee\" or r._field == \"availability\" or r._field == \"performance\" or r._field == \"quality\")) |> aggregateWindow(every: 5m, fn: mean)"
+      }]
+    },
+    {
+      "id": 6,
+      "title": "Parts Production",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 8, "x": 16, "y": 0 },
+      "fieldConfig": {
+        "defaults": { "unit": "short" }
+      },
+      "targets": [{
+        "datasource": "PostgreSQL-OEE",
+        "rawSql": "SELECT SUM(good_parts) as \"Good Parts\", SUM(reject_parts) as \"Rejects\" FROM oee_records WHERE record_date = CURRENT_DATE",
+        "format": "table"
+      }]
+    },
+    {
+      "id": 7,
+      "title": "Downtime by Type (Today)",
+      "type": "piechart",
+      "gridPos": { "h": 8, "w": 8, "x": 16, "y": 8 },
+      "targets": [{
+        "datasource": "PostgreSQL-OEE",
+        "rawSql": "SELECT downtime_type as \"Type\", COUNT(*) as \"Count\", SUM(duration_min) as \"Minutes\" FROM downtime_events WHERE created_at >= CURRENT_DATE GROUP BY downtime_type ORDER BY \"Minutes\" DESC",
+        "format": "table"
+      }]
+    },
+    {
+      "id": 8,
+      "title": "Machine Status (Current Shift)",
+      "type": "table",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 16 },
+      "targets": [{
+        "datasource": "PostgreSQL-OEE",
+        "rawSql": "SELECT machine_id as \"Machine\", shift_name as \"Shift\", availability as \"Avail%\", performance as \"Perf%\", quality as \"Qual%\", oee as \"OEE%\", good_parts as \"Good\", reject_parts as \"Rejects\", created_at as \"Updated\" FROM oee_records WHERE record_date = CURRENT_DATE ORDER BY created_at DESC LIMIT 20",
+        "format": "table"
+      }]
+    }
+  ]
+}

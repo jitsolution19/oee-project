@@ -1,0 +1,114 @@
+[
+    {
+        "id": "a175e1d2cf10a07a",
+        "type": "tab",
+        "label": "Flow 1",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "broker1",
+        "type": "mqtt-broker",
+        "name": "Local Mosquitto",
+        "broker": "oee_mosquitto",
+        "port": "1883",
+        "clientid": "nodered_oee",
+        "usetls": false,
+        "keepalive": "60",
+        "cleansession": true
+    },
+    {
+        "id": "influxconn1",
+        "type": "influxdb",
+        "hostname": "oee_influxdb",
+        "port": "8086",
+        "database": "oee_data",
+        "name": "OEE InfluxDB",
+        "usetls": false,
+        "tls": "",
+        "influxdbVersion": "2.0",
+        "url": "http://oee_influxdb:8086",
+        "timeout": "",
+        "rejectUnauthorized": false
+    },
+    {
+        "id": "mqtt1",
+        "type": "mqtt in",
+        "z": "a175e1d2cf10a07a",
+        "name": "Receive Machine Data",
+        "topic": "factory/machine/data",
+        "qos": "1",
+        "datatype": "json",
+        "broker": "broker1",
+        "inputs": 0,
+        "x": 160,
+        "y": 320,
+        "wires": [
+            [
+                "fn1"
+            ]
+        ]
+    },
+    {
+        "id": "inject1",
+        "type": "inject",
+        "z": "a175e1d2cf10a07a",
+        "name": "Test Inject",
+        "repeat": "",
+        "payload": "{\"machine_id\":\"PRESS_01\",\"shift\":\"Morning\",\"planned_time\":480,\"run_time\":440,\"ideal_cycle_time\":0.5,\"total_parts\":820,\"good_parts\":805,\"downtime_reason\":1}",
+        "payloadType": "json",
+        "x": 160,
+        "y": 240,
+        "wires": [
+            [
+                "fn1"
+            ]
+        ]
+    },
+    {
+        "id": "fn1",
+        "type": "function",
+        "z": "a175e1d2cf10a07a",
+        "name": "Calculate OEE",
+        "func": "const d = msg.payload;\nconst availability = (d.run_time / d.planned_time) * 100;\nconst performance = ((d.ideal_cycle_time * d.total_parts) / d.run_time) * 100;\nconst quality = (d.good_parts / d.total_parts) * 100;\nconst oee = (availability / 100) * (performance / 100) * (quality / 100) * 100;\nmsg.payload = [{\n  measurement: 'oee_metrics',\n  fields: {\n    oee: parseFloat(oee.toFixed(2)),\n    availability: parseFloat(availability.toFixed(2)),\n    performance: parseFloat(performance.toFixed(2)),\n    quality: parseFloat(quality.toFixed(2)),\n    good_parts: d.good_parts,\n    reject_parts: d.total_parts - d.good_parts\n  },\n  tags: {\n    machine_id: d.machine_id,\n    shift: d.shift\n  },\n  timestamp: new Date()\n}];\nnode.status({fill:'green',shape:'dot',text: d.machine_id+' OEE: '+oee.toFixed(1)+'%'});\nreturn msg;",
+        "outputs": 1,
+        "x": 390,
+        "y": 320,
+        "wires": [
+            [
+                "influx1",
+                "debug1"
+            ]
+        ]
+    },
+    {
+        "id": "influx1",
+        "type": "influxdb out",
+        "z": "a175e1d2cf10a07a",
+        "influxdb": "influxconn1",
+        "name": "Save to InfluxDB",
+        "measurement": "oee_metrics",
+        "precision": "",
+        "retentionPolicy": "",
+        "database": "",
+        "retentionPolicyV18Flux": "",
+        "org": "factory",
+        "bucket": "oee_data",
+        "x": 630,
+        "y": 280,
+        "wires": []
+    },
+    {
+        "id": "debug1",
+        "type": "debug",
+        "z": "a175e1d2cf10a07a",
+        "name": "Debug Output",
+        "active": true,
+        "tosidebar": true,
+        "complete": "true",
+        "x": 630,
+        "y": 360,
+        "wires": []
+    }
+]

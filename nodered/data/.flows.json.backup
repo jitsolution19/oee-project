@@ -89,7 +89,7 @@
         "z": "a175e1d2cf10a07a",
         "influxdb": "influxconn1",
         "name": "Save to InfluxDB",
-        "measurement": "oee_metrics",
+        "measurement": "",
         "precision": "",
         "retentionPolicy": "",
         "database": "",

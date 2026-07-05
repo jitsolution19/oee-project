@@ -1,0 +1,5 @@
+docker exec -it oee_nodered sed -i 's/"token": ".*"/"token": "2PRlROISSMYlpqMoteKQtsmu5J8gneO0zqUXSq-l2BobaXlMZd240TJFrpVrqUR1eoOYgsXud5rvjDiZzImv7w==" /g' /data/flows.json  
+
+docker exec -it oee_influxdb influx auth list   
+
+ docker restart oee_nodered   
